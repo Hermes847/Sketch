@@ -1,0 +1,3 @@
+[submodule "Packages/indi.luke.unity-geometry-node@0.0.1"]
+	path = Packages/indi.luke.unity-geometry-node@0.0.1
+	url = https://github.com/Hermes847/UnityGeometryNode.git
