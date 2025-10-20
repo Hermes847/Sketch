@@ -1,0 +1,25 @@
+{
+    "name": "DynamicMeshes",
+    "rootNamespace": "",
+    "references": [
+        "GUID:5ac935e99999c534aba1b4c048387644",
+        "GUID:af8d1948948e7f446a6de0724e931462",
+        "GUID:1fdeb014d47ef98489f38d82e3236393",
+        "GUID:47fce8d140dbb404ea524e97f537d1bf",
+        "GUID:d8b63aba1907145bea998dd612889d6b",
+        "GUID:e0cd26848372d4e5c891c569017e11f1",
+        "GUID:7fca4995da832ea459048aecc1b23a98",
+        "GUID:2665a8d13d1b3f18800f46e256720795",
+        "GUID:7b437043dbcd4ae4bb64624fda0151a8",
+        "GUID:15fc0a57446b3144c949da3e2b9737a9"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
