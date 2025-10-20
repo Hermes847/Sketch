@@ -90,32 +90,18 @@ public class StrokeMask : ScriptableRendererFeature
             context.ExecuteCommandBuffer(cmd);
             CommandBufferPool.Release(cmd);
         }
-        public override void OnFinishCameraStackRendering(CommandBuffer cmd)
+
+        public override void OnCameraCleanup(CommandBuffer cmd)
         {
-            DisposeDrawCalls();
+            _owner._strokes.Clear();
         }
 
         public void Dispose()
         {
             colorRT?.Release();
             depthRT?.Release();
-            DisposeDrawCalls();
         }
 
-        private void DisposeDrawCalls()
-        {
-            for (int i = 0; i < _owner._strokes.Count; i++)
-            {
-                var stroke = _owner._strokes[i];
-                ref var mats = ref stroke.matrices;
-                if (mats.IsCreated)
-                {
-                    mats.Dispose();
-                }
-            }
-
-            _owner._strokes.Clear();
-        }
     }
 
     struct StrokeDrawCall
@@ -124,14 +110,14 @@ public class StrokeMask : ScriptableRendererFeature
         public NativeArray<float4x4> matrices;
     }
 
-    public static void AddStroke(Mesh mesh, ref NativeArray<float4x4> local2World)
+    public static void AddStroke(Mesh mesh, NativeArray<float4x4> local2World)
     {
         if (_inst != null)
         {
             _inst._strokes.Add(new StrokeDrawCall
             {
                 mesh = mesh,
-                matrices = new NativeArray<float4x4>(local2World, Allocator.Persistent)
+                matrices = local2World
             });
         }
     }

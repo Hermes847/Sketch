@@ -6,6 +6,7 @@ using GeometryNode.Runtime.Math;
 using GeometryNode.Runtime.Nodes;
 using Unity.Mathematics;
 using UnityEngine;
+using Random = Unity.Mathematics.Random;
 
 namespace DynamicMeshes
 {
@@ -252,7 +253,11 @@ namespace DynamicMeshes
                 .MeshToCurve(ctx.CreateVariable(angleThreshold), (_, _) => true);
             var line = ctx.Line(ctx.CreateVariable(new LineArg(float3.zero, float3.zero)));
             var curveData = ctx.CreateVariable<float4>();
-            curve.Foreach<CurvePoint>((_, p) => curveData.Value = new float4(p.Tangent.xyz, p.Length))
+            curve.Foreach<CurvePoint>((_, p) =>
+                {
+                    p.UV0 = new Unity.Mathematics.Random(((uint)p.Index + 1) * 1131).NextFloat4();
+                    curveData.Value = new float4(p.Tangent.xyz, p.Length);
+                })
                 .SetTag(ToonRenderer.StrokeTag);
             return curve.CurveToMesh(line, ctx.CreateVariable(new CurveToMeshArg
                 {
