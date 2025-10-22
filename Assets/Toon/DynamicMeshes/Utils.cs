@@ -252,11 +252,11 @@ namespace DynamicMeshes
             curve = mesh
                 .MeshToCurve(ctx.CreateVariable(angleThreshold), (_, _) => true);
             var line = ctx.Line(ctx.CreateVariable(new LineArg(float3.zero, float3.zero)));
-            var curveData = ctx.CreateVariable<float4>();
+            var curveData = ctx.CreateVariable<float4x2>();
             curve.Foreach<CurvePoint>((_, p) =>
                 {
                     p.UV0 = new Unity.Mathematics.Random(((uint)p.Index + 1) * 1131).NextFloat4();
-                    curveData.Value = new float4(p.Tangent.xyz, p.Length);
+                    curveData.Value = new float4x2(new float4(p.Tangent.xyz, p.Length),p.UV0);
                 })
                 .SetTag(ToonRenderer.StrokeTag);
             return curve.CurveToMesh(line, ctx.CreateVariable(new CurveToMeshArg
@@ -267,9 +267,9 @@ namespace DynamicMeshes
                 })).Foreach<MeshPoint>((_, p) =>
                 {
                     var pd = curveData.Sample(p.Index / 2);
-                    var w = math.max(math.abs(pd.w), 0.0001f);
-                    p.Tangent = new float4(pd.xyz, (p.Index % 2 == 0 ? -1 : 1) * w);
-                    //p.Normal = normalMap.Data[p.Position.SpacingHash()];
+                    var w = math.max(math.abs(pd.c0.w), 0.0001f);
+                    p.Tangent = new float4(pd.c0.xyz, (p.Index % 2 == 0 ? -1 : 1) * w);
+                    p.UV0 = pd.c1;
                 })
                 .SetMaterial(material);
         }

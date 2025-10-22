@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections;
+using System.Collections.Generic;
 using GeometryNode.Runtime.Core;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -6,39 +8,49 @@ using UnityEngine;
 
 namespace DynamicMeshes
 {
-    [CreateAssetMenu]
-    public class ToonRenderer : DefaultGeometryRenderer
+    public class ToonRenderer : GeometryRenderer
     {
         public const int StrokeTag = 100;
-        private readonly List<(Mesh, NativeArray<float4x4>)> _strokeDrawCalls = new();
+        private List<(Mesh, NativeArray<float4x4>)> _strokes = new();
 
-        public override void OnWillRenderObject()
+        private void ClearStrokes()
         {
-            foreach (var (mesh, mat) in _strokeDrawCalls)
+            for (int i = 0; i < _strokes.Count; i++)
             {
-                StrokeMask.AddStroke(mesh, mat);
+                var item = _strokes[i];
+                item.Item2.Dispose();
             }
+            _strokes.Clear();   
+        }
+        protected override void BeforeRendering()
+        {
+            ClearStrokes();
         }
 
-        public override void OnPostRender()
+        private void OnDisable()
         {
-            for (int i = 0; i < _strokeDrawCalls.Count; i++)
-            {
-                _strokeDrawCalls[i].Item2.Dispose();
-            }
-            _strokeDrawCalls.Clear();
+            ClearStrokes();
         }
 
-        public override void Render(Mesh mesh, Material[] materials, ref NativeArray<float4x4> matrices,
-            RenderingSettings settings)
+        protected override void Render(int renderId, Mesh mesh, Material[] materials, NativeArray<float4x4> matrices,
+            int renderingTag)
         {
-            if (settings.RenderingTag == StrokeTag)
+            if (renderingTag == StrokeTag)
             {
-                _strokeDrawCalls.Add((mesh, new NativeArray<float4x4>(matrices, Allocator.Persistent)));
+                _strokes.Add((mesh, new NativeArray<float4x4>(matrices, Allocator.Persistent)));
             }
             else
             {
-                base.Render(mesh, materials, ref matrices, settings);
+                base.Render(renderId, mesh, materials, matrices, renderingTag);
+            }
+        }
+ 
+        private void OnWillRenderObject()
+        {
+            for (int i = 0; i < _strokes.Count; i++)
+            {
+                var item = _strokes[i];
+                StrokeMask.AddStroke(item.Item1,item.Item2);
             }
         }
     }

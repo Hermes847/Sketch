@@ -53,6 +53,7 @@ Shader "IREM/SSCurve_Instanced"
             {
                 float4 vertex : POSITION;
                 float4 tangent : TANGENT;
+                float4 id : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -62,7 +63,7 @@ Shader "IREM/SSCurve_Instanced"
                 float2 uv : TEXCOORD0;
                 float4 screen : TEXCOORD1; // 供深度/遮罩投影采样
                 float4 center : TEXCOORD2; // 顶点中心（裁剪空间）
-                float depth : TEXCOORD3;
+                float4 id :TEXCOORD3;
                 UNITY_FOG_COORDS(4)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
@@ -136,7 +137,7 @@ Shader "IREM/SSCurve_Instanced"
                 o.uv = TRANSFORM_TEX(uv, _MainTex);
                 // 用 center 做投影采样坐标（未偏移）
                 o.screen = ComputeScreenPos(o.center);
-                o.depth = o.center.z / o.center.w;
+                o.id = v.id;
                 UNITY_TRANSFER_FOG(o, o.vertex);
                 return o;
             }
@@ -149,10 +150,9 @@ Shader "IREM/SSCurve_Instanced"
             fixed4 frag(v2f i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                float dScene = tex2D(_StrokeMask, i.screen.xy / i.screen.w).r;
-                float dSelf = i.depth;
-                if (dScene < 0.000001 || (dSelf + 0.0000001 + fwidth(dScene) < dScene)) discard;
-
+                float4 id1 = tex2D(_StrokeMask, i.screen.xy / i.screen.w).rgba;
+                float4 id2 = i.id;
+                if (distance(id1,id2) > 0.1) discard;
                 float4 color = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
                 float alphaClipT = UNITY_ACCESS_INSTANCED_PROP(Props, _AlphaClipThreshold);
 

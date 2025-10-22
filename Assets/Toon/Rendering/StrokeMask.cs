@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Unity.Collections;
@@ -42,7 +43,7 @@ public class StrokeMask : ScriptableRendererFeature
         public override void OnCameraSetup(CommandBuffer cmd, ref RenderingData renderingData)
         {
             var desc = renderingData.cameraData.cameraTargetDescriptor;
-            desc.colorFormat = RenderTextureFormat.RFloat;
+            desc.colorFormat = RenderTextureFormat.ARGB32;
             desc.depthBufferBits = 0;
             RenderingUtils.ReAllocateIfNeeded(
                 ref colorRT, desc, FilterMode.Point, TextureWrapMode.Clamp, name: _globalTextureName
@@ -89,11 +90,12 @@ public class StrokeMask : ScriptableRendererFeature
             cmd.SetGlobalTexture(_globalShaderID, colorRT.nameID);
             context.ExecuteCommandBuffer(cmd);
             CommandBufferPool.Release(cmd);
-        }
-
-        public override void OnCameraCleanup(CommandBuffer cmd)
-        {
-            _owner._strokes.Clear();
+            for (int i = 0; i < _owner._strokes.Count; i++)
+            {
+                var stroke = _owner._strokes[i];
+                stroke.matrices.Dispose();
+            }
+            _inst._strokes.Clear();
         }
 
         public void Dispose()
@@ -101,7 +103,6 @@ public class StrokeMask : ScriptableRendererFeature
             colorRT?.Release();
             depthRT?.Release();
         }
-
     }
 
     struct StrokeDrawCall
@@ -117,7 +118,7 @@ public class StrokeMask : ScriptableRendererFeature
             _inst._strokes.Add(new StrokeDrawCall
             {
                 mesh = mesh,
-                matrices = local2World
+                matrices = new NativeArray<float4x4>(local2World, Allocator.Persistent)
             });
         }
     }
