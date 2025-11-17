@@ -8,7 +8,7 @@
         _Tiling  ("Tiling (world space)", Float) = 1.0
         _Sharpness ("Blend Sharpness", Float) = 2.0
         _Contrast ("Contrast", Float) = 1.0
-        _ContrastPivot("Contrast Pivot", Float) = 0.5
+        _ContrastRange("Contrast Pivot", Float) = 0.1
     }
 
     SubShader
@@ -56,6 +56,7 @@
                 float4 positionOS : POSITION;
                 float3 normalOS   : NORMAL;
                 float2 uv         : TEXCOORD0;
+                float4 faceColor  : TEXCOORD1;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -66,6 +67,7 @@
                 float3 normalWS    : TEXCOORD1;
                 float3 posWS       : TEXCOORD2;
                 float4 shadowCoord : TEXCOORD3; // 主光阴影坐标
+                float4 faceColor   : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
                 UNITY_VERTEX_OUTPUT_STEREO
             };
@@ -92,6 +94,7 @@
                 #else
                     OUT.shadowCoord = 0;
                 #endif
+                OUT.faceColor = IN.faceColor;
                 return OUT;
             }
 
@@ -144,14 +147,15 @@
             float _Tiling;
             float _Sharpness;
             float _Contrast;
-            float _ContrastPivot;
+            float _ContrastRange;
             float4 frag(Varyings IN) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(IN);
 
                 // 采样基础颜色
-                float4 albedo = TriplanarSample(IN.posWS, IN.normalWS, _Tiling, _Sharpness)  * _BaseColor;
-                albedo.xyz = Contrast(albedo.xyz, _Contrast, _ContrastPivot);
+                float4 albedo = TriplanarSample(IN.posWS, IN.normalWS, _Tiling, _Sharpness);
+                float pivot = lerp(0.5-_ContrastRange,0.5+_ContrastRange,IN.faceColor.r);
+                albedo.xyz = Contrast(albedo.xyz, _Contrast, pivot) * _BaseColor;
                 #if defined(_ALPHATEST_ON)
                     clip(albedo.a - _Cutoff);
                 #endif
