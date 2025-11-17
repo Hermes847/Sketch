@@ -246,19 +246,17 @@ namespace DynamicMeshes
                 .SSPipe(radius, 8, material);
         }
 
-        public static IGeometryIdentifier MeshToStrokes(this IGeometryIdentifier mesh, float angleThreshold, Material material,out IGeometryIdentifier curve)
+        public static IGeometryIdentifier MeshToStrokes(this IGeometryIdentifier mesh, float angleThreshold, Material material)
         {
             var ctx = mesh.GetContext();
-            curve = mesh
+            var curve = mesh
                 .MeshToCurve(ctx.CreateVariable(angleThreshold), (_, _) => true);
             var line = ctx.Line(ctx.CreateVariable(new LineArg(float3.zero, float3.zero)));
-            var curveData = ctx.CreateVariable<float4x2>();
+            var curveData = ctx.CreateVariable<float4>();
             curve.Foreach<CurvePoint>((_, p) =>
-                {
-                    p.UV0 = new Unity.Mathematics.Random(((uint)p.Index + 1) * 1131).NextFloat4();
-                    curveData.Value = new float4x2(new float4(p.Tangent.xyz, p.Length),p.UV0);
-                })
-                .SetTag(ToonRenderer.StrokeTag);
+            {
+                curveData.Value = new float4(p.Tangent.xyz, p.Length);
+            });
             return curve.CurveToMesh(line, ctx.CreateVariable(new CurveToMeshArg
                 {
                     CornerEven = true,
@@ -267,9 +265,32 @@ namespace DynamicMeshes
                 })).Foreach<MeshPoint>((_, p) =>
                 {
                     var pd = curveData.Sample(p.Index / 2);
-                    var w = math.max(math.abs(pd.c0.w), 0.0001f);
-                    p.Tangent = new float4(pd.c0.xyz, (p.Index % 2 == 0 ? -1 : 1) * w);
-                    p.UV0 = pd.c1;
+                    var w = math.max(math.abs(pd.w), 0.0001f);
+                    p.Tangent = new float4(pd.xyz, (p.Index % 2 == 0 ? -1 : 1) * w);
+                })
+                .SetMaterial(material);
+        }
+
+        public static IGeometryIdentifier CurveToStroke(this IGeometryIdentifier curve, Material material)
+        {
+            var ctx = curve.GetContext();
+            var line = ctx.Line(ctx.CreateVariable(new LineArg(float3.zero, float3.zero)));
+            var curveData = ctx.CreateVariable<float4>();
+            curve.Foreach<CurvePoint>((_, p) =>
+            {
+                curveData.Value = new float4(p.Tangent.xyz, p.Length);
+            });
+            return curve.CurveToMesh(line, ctx.CreateVariable(new CurveToMeshArg
+                {
+                    CornerEven = true,
+                    FillCaps = false,
+                    IsFlatTopology = false,
+                })).Foreach<MeshPoint>((_, p) =>
+                {
+                    var pd = curveData.Sample(p.Index / 2);
+                    var w = math.max(math.abs(pd.w), 0.0001f);
+                    p.Tangent = new float4(pd.xyz, (p.Index % 2 == 0 ? -1 : 1) * w);
+                    p.UV0 = pd;
                 })
                 .SetMaterial(material);
         }

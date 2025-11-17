@@ -19,7 +19,7 @@ Shader "Custom/URP/Main"
         {
             Name "ForwardLit"
             Tags{ "LightMode"="UniversalForward" }
-            Offset 2,2
+            Offset 5,5
             HLSLPROGRAM
             #pragma vertex   vert
             #pragma fragment frag

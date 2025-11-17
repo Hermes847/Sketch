@@ -21,9 +21,7 @@ namespace DynamicMeshes
             {
                 m = m.MergeByDistance(ctx.CreateVariable(0.001f));
             }
-
-            var outline = m.MeshToStrokes(angleThreshold, outlineMaterial, out var curve);
-            return outline.JoinGeometry(curve);
+            return m.MeshToStrokes(angleThreshold, outlineMaterial);
         }
     }
 }

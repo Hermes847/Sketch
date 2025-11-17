@@ -23,8 +23,8 @@ Shader "IREM/SSCurve_Instanced"
         {
             Cull Back
             ZWrite Off
-            ZTest Always
-            Offset -2,-2
+            ZTest LEqual
+            Offset -5,-5
             Blend SrcAlpha OneMinusSrcAlpha
 
             CGPROGRAM
@@ -53,7 +53,6 @@ Shader "IREM/SSCurve_Instanced"
             {
                 float4 vertex : POSITION;
                 float4 tangent : TANGENT;
-                float4 id : TEXCOORD0;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -61,8 +60,6 @@ Shader "IREM/SSCurve_Instanced"
             {
                 float4 vertex : SV_POSITION;
                 float2 uv : TEXCOORD0;
-                float4 screen : TEXCOORD1; // 供深度/遮罩投影采样
-                float4 center : TEXCOORD2; // 顶点中心（裁剪空间）
                 float4 id :TEXCOORD3;
                 UNITY_FOG_COORDS(4)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
@@ -94,8 +91,6 @@ Shader "IREM/SSCurve_Instanced"
 
             sampler2D _MainTex;
             float4 _MainTex_ST;
-            sampler2D _StrokeMask;
-            sampler2D _CameraDepthTexture;
 
             v2f vert(appdata v)
             {
@@ -111,13 +106,12 @@ Shader "IREM/SSCurve_Instanced"
                 float maxW = UNITY_ACCESS_INSTANCED_PROP(Props, _MaxWidth);
 
                 float4 pos_cs = UnityObjectToClipPos(v.vertex);
-                o.center = pos_cs;
 
                 float3 eyePos = mul(UNITY_MATRIX_MV, v.vertex).xyz;
                 const float distance = abs(eyePos.z); // 避免过近异常
 
                 float4x4 mvp = UNITY_MATRIX_MVP;
-                float4 tan_cs = mul(mvp, float4(v.vertex.xyz + v.tangent.xyz, 1));
+                float4 tan_cs = mul(mvp, float4(v.vertex.xyz + normalize( v.tangent.xyz) * 0.01, 1));
 
                 float dir = sign(v.tangent.w);
                 float dist = abs(v.tangent.w);
@@ -136,23 +130,14 @@ Shader "IREM/SSCurve_Instanced"
                 o.vertex = pos_cs;
                 o.uv = TRANSFORM_TEX(uv, _MainTex);
                 // 用 center 做投影采样坐标（未偏移）
-                o.screen = ComputeScreenPos(o.center);
-                o.id = v.id;
                 UNITY_TRANSFER_FOG(o, o.vertex);
+                o.id = (sign(dir) + 1) /2; 
                 return o;
-            }
-
-            float SampleSceneRawDepth(float2 screenPos)
-            {
-                return SAMPLE_DEPTH_TEXTURE(_CameraDepthTexture, screenPos);
             }
 
             fixed4 frag(v2f i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                float4 id1 = tex2D(_StrokeMask, i.screen.xy / i.screen.w).rgba;
-                float4 id2 = i.id;
-                if (distance(id1,id2) > 0.1) discard;
                 float4 color = UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
                 float alphaClipT = UNITY_ACCESS_INSTANCED_PROP(Props, _AlphaClipThreshold);
 
